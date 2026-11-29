@@ -1,23 +1,23 @@
 sap.ui.define([
-    "project1/controller/BaseController",
-    "sap/ui/model/json/JSONModel",
+	"project1/controller/BaseController",
+	"sap/ui/model/json/JSONModel",
 	"sap/ui/model/Filter",
 	"sap/ui/model/FilterOperator",
 	"sap/m/MessageToast",
 	"sap/m/MessageBox",
-    "project1/model/formatter"
+	"project1/model/formatter"
 ],
-    /**
-     * @param {typeof sap.ui.core.mvc.Controller} Controller
-     */
-    function (BaseController,JSONModel, Filter, FilterOperator, MessageToast, MessageBox, formatter) {
-        "use strict";
+	/**
+	 * @param {typeof sap.ui.core.mvc.Controller} Controller
+	 */
+	function (BaseController, JSONModel, Filter, FilterOperator, MessageToast, MessageBox, formatter) {
+		"use strict";
 
-        return BaseController.extend("project1.controller.Worklist", {
+		return BaseController.extend("project1.controller.Worklist", {
 
-            formatter: formatter,
-        
-			onInit : function () {
+			formatter: formatter,
+
+			onInit: function () {
 				let oViewModel,
 					iOriginalBusyDelay,
 					oTable = this.byId("table");
@@ -42,7 +42,8 @@ sap.ui.define([
 					inStock: 0,
 					shortage: 0,
 					outOfStock: 0,
-					countAll: 0
+					countAll: 0,
+					isSelected: false
 				});
 				this.setModel(oViewModel, "worklistView");
 
@@ -57,13 +58,22 @@ sap.ui.define([
 				// Make sure, busy indication is showing immediately so there is no
 				// break after the busy indication for loading the view's meta data is
 				// ended 
-				oTable.attachEventOnce("updateFinished", function(){
+				oTable.attachEventOnce("updateFinished", function () {
 					// Restore original busy indicator delay for worklist's table
 					oViewModel.setProperty("/tableBusyDelay", iOriginalBusyDelay);
 				});
 			},
+			_updateSelectionState: function () {
+				var bHasSelection = this.byId("table").getSelectedItems().length > 0;
+				this.getModel("worklistView").setProperty("/isSelected", bHasSelection);
+			},
 
-        
+
+			onSelectionChange: function () {
+				this._updateSelectionState();
+			},
+
+
 
 			/* =========================================================== */
 			/* event handlers                                              */
@@ -78,7 +88,7 @@ sap.ui.define([
 			 * @param {sap.ui.base.Event} oEvent the update finished event
 			 * @public
 			 */
-			onUpdateFinished : function (oEvent) {
+			onUpdateFinished: function (oEvent) {
 				// update the worklist's object counter after the table update
 				let sTitle,
 					oTable = oEvent.getSource(),
@@ -109,10 +119,12 @@ sap.ui.define([
 					sTitle = this.getResourceBundle().getText("worklistTableTitle");
 				}
 				this.getModel("worklistView").setProperty("/worklistTableTitle", sTitle);
+				this._updateSelectionState();
+			
 			},
 
 
-			onSearch : function (oEvent) {
+			onSearch: function (oEvent) {
 				if (oEvent.getParameters().refreshButtonPressed) {
 					// Search field's 'refresh' button has been pressed.
 					// This is visible if you select any master list item.
@@ -136,19 +148,19 @@ sap.ui.define([
 			 * and group settings and refreshes the list binding.
 			 * @public
 			 */
-			onRefresh : function () {
+			onRefresh: function () {
 				var oTable = this.byId("table");
 				oTable.getBinding("items").refresh();
 			},
 
-		
+
 
 			/**
 			 * Internal helper method to apply both filter and search state together on the list binding
 			 * @param {sap.ui.model.Filter[]} aTableSearchState An array of filters for the search
 			 * @private
 			 */
-			_applySearch: function(aTableSearchState) {
+			_applySearch: function (aTableSearchState) {
 				var oTable = this.byId("table"),
 					oViewModel = this.getModel("worklistView");
 				oTable.getBinding("items").filter(aTableSearchState, "Application");
@@ -163,7 +175,7 @@ sap.ui.define([
 			 * @param {string} sMsg The error message to be displayed
 			 * @private
 			 */
-			_showErrorMessage: function(sMsg) {
+			_showErrorMessage: function (sMsg) {
 				MessageBox.error(sMsg, {
 					styleClass: this.getOwnerComponent().getContentDensityClass()
 				});
@@ -174,7 +186,7 @@ sap.ui.define([
 			 * @param {sap.ui.base.Event} oEvent the filter tab event
 			 * @public
 			 */
-			onQuickFilter: function(oEvent) {
+			onQuickFilter: function (oEvent) {
 				var oBinding = this._oTable.getBinding("items"),
 					sKey = oEvent.getParameter("selectedKey");
 				oBinding.filter(this._mFilters[sKey]);
@@ -189,7 +201,7 @@ sap.ui.define([
 			 * @private
 			 */
 
-			_handleUnlistActionResult : function (sProductId, bSuccess, iRequestNumber, iTotalRequests){
+			_handleUnlistActionResult: function (sProductId, bSuccess, iRequestNumber, iTotalRequests) {
 				// we could create a counter for successful and one for failed requests
 				// however, we just assume that every single request was successful and display a success message once
 				if (iRequestNumber === iTotalRequests) {
@@ -206,7 +218,7 @@ sap.ui.define([
 			 * @private
 			 */
 
-			_handleReorderActionResult : function (sProductId, bSuccess, iRequestNumber, iTotalRequests){
+			_handleReorderActionResult: function (sProductId, bSuccess, iRequestNumber, iTotalRequests) {
 				// we could create a counter for successful and one for failed requests
 				// however, we just assume that every single request was successful and display a success message once
 				if (iRequestNumber === iTotalRequests) {
@@ -220,7 +232,7 @@ sap.ui.define([
 			 * @public
 			 */
 
-			onUnlistObjects: function() {
+			onUnlistObjects: function () {
 				var aSelectedProducts, i, sPath, oProduct, oProductId;
 
 				aSelectedProducts = this.byId("table").getSelectedItems();
@@ -230,8 +242,8 @@ sap.ui.define([
 						oProductId = oProduct.getBindingContext().getProperty("ProductID");
 						sPath = oProduct.getBindingContext().getPath();
 						this.getModel().remove(sPath, {
-							success : this._handleUnlistActionResult.bind(this, oProductId, true, i + 1, aSelectedProducts.length),
-							error : this._handleUnlistActionResult.bind(this, oProductId, false, i + 1, aSelectedProducts.length)
+							success: this._handleUnlistActionResult.bind(this, oProductId, true, i + 1, aSelectedProducts.length),
+							error: this._handleUnlistActionResult.bind(this, oProductId, false, i + 1, aSelectedProducts.length)
 						});
 					}
 				} else {
@@ -244,7 +256,7 @@ sap.ui.define([
 			 * product by updating the (local) model
 			 * @public
 			 */
-			onUpdateStockObjects: function() {
+			onUpdateStockObjects: function () {
 				var aSelectedProducts, i, sPath, oProductObject;
 
 				aSelectedProducts = this.byId("my_table").getSelectedItems();
@@ -252,13 +264,13 @@ sap.ui.define([
 					for (i = 0; i < aSelectedProducts.length; i++) {
 						sPath = aSelectedProducts[i].getBindingContext().getPaths();
 						this.getModel().update(sPath, {
-							success : this._handleReorderActionResult.bind(this, oProductObject.ProductID, true, i + 1, aSelectedProducts.length),
-							error : this._handleReorderActionResult.bind(this, oProductObject.ProductID, false, i + 1, aSelectedProducts.length)
+							success: this._handleReorderActionResult.bind(this, oProductObject.ProductID, true, i + 1, aSelectedProducts.length),
+							error: this._handleReorderActionResult.bind(this, oProductObject.ProductID, false, i + 1, aSelectedProducts.length)
 						});
 					}
 				} else {
 					this._showErrorMessage(this.getModel("i18n").getResourceBundle().getText("TableSelectProduct"));
 				}
 			}
-        });
-    });
+		});
+	});
