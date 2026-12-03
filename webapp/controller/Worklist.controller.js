@@ -78,7 +78,7 @@ sap.ui.define(
         });
       },
       _updateSelectionState: function () {
-        var bHasSelection = this.byId("table").getSelectedItems().length > 0;
+        let bHasSelection = this._oTable.getSelectedItems().length > 0;
         this.getModel("worklistView").setProperty("/isSelected", bHasSelection);
       },
 
@@ -148,8 +148,8 @@ sap.ui.define(
           // refresh the list binding.
           this.onRefresh();
         } else {
-          var aTableSearchState = [];
-          var sQuery = oEvent.getParameter("query");
+          let aTableSearchState = [];
+          let sQuery = oEvent.getParameter("query");
 
           if (sQuery && sQuery.length > 0) {
             aTableSearchState = [
@@ -171,8 +171,7 @@ sap.ui.define(
        * @public
        */
       onRefresh: function () {
-        var oTable = this.byId("table");
-        oTable.getBinding("items").refresh();
+        this._oTable.getBinding("items").refresh();
       },
 
       /**
@@ -181,7 +180,7 @@ sap.ui.define(
        * @private
        */
       _applySearch: function (aTableSearchState) {
-        var oTable = this.byId("table"),
+        let oTable = this._oTable,
           oViewModel = this.getModel("worklistView");
         oTable.getBinding("items").filter(aTableSearchState, "Application");
         // changes the noDataText of the list in case there are no filter results
@@ -210,7 +209,7 @@ sap.ui.define(
        * @public
        */
       onQuickFilter: function (oEvent) {
-        var oBinding = this._oTable.getBinding("items"),
+        let oBinding = this._oTable.getBinding("items"),
           sKey = oEvent.getParameter("selectedKey");
         oBinding.filter(this._mFilters[sKey]);
       },
@@ -230,13 +229,16 @@ sap.ui.define(
         iRequestNumber,
         iTotalRequests,
       ) {
-        // we could create a counter for successful and one for failed requests
-        // however, we just assume that every single request was successful and display a success message once
+        const oBundle = this.getModel("i18n").getResourceBundle();
+        if (!bSuccess) {
+          this._showErrorMessage(
+            oBundle.getText("StockRemovedErrorMsg", [sProductId]),
+          );
+          return;
+        }
         if (iRequestNumber === iTotalRequests) {
           MessageToast.show(
-            this.getModel("i18n")
-              .getResourceBundle()
-              .getText("StockRemovedSuccessMsg", [iTotalRequests]),
+            oBundle.getText("StockRemovedSuccessMsg", [iTotalRequests]),
           );
         }
       },
@@ -256,13 +258,16 @@ sap.ui.define(
         iRequestNumber,
         iTotalRequests,
       ) {
-        // we could create a counter for successful and one for failed requests
-        // however, we just assume that every single request was successful and display a success message once
+        const oBundle = this.getModel("i18n").getResourceBundle();
+        if (!bSuccess) {
+          this._showErrorMessage(
+            oBundle.getText("StockUpdatedErrorMsg", [sProductId]),
+          );
+          return;
+        }
         if (iRequestNumber === iTotalRequests) {
           MessageToast.show(
-            this.getModel("i18n")
-              .getResourceBundle()
-              .getText("StockUpdatedSuccessMsg", [iTotalRequests]),
+            oBundle.getText("StockUpdatedSuccessMsg", [iTotalRequests]),
           );
           this.onRefresh();
         }
@@ -275,9 +280,9 @@ sap.ui.define(
        */
 
       onUnlistObjects: function () {
-        var aSelectedProducts, i, sPath, oProduct, oProductId;
+        let aSelectedProducts, i, sPath, oProduct, oProductId;
 
-        aSelectedProducts = this.byId("table").getSelectedItems();
+        aSelectedProducts = this._oTable.getSelectedItems();
         if (aSelectedProducts.length) {
           for (i = 0; i < aSelectedProducts.length; i++) {
             oProduct = aSelectedProducts[i];
@@ -315,9 +320,9 @@ sap.ui.define(
        * @public
        */
       onUpdateStockObjects: function () {
-        var aSelectedProducts, i, oContext, sPath, oProductObject;
+        let aSelectedProducts, i, oContext, sPath, oProductObject;
 
-        aSelectedProducts = this.byId("table").getSelectedItems();
+        aSelectedProducts = this._oTable.getSelectedItems();
         if (aSelectedProducts.length > 0) {
           for (i = 0; i < aSelectedProducts.length; i++) {
             oContext = aSelectedProducts[i].getBindingContext();
