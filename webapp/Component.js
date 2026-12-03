@@ -28,7 +28,7 @@ sap.ui.define([
                 // enable routing
                 this.getRouter().initialize();
 
-                var oProductsModel = new JSONModel();
+                let oProductsModel = new JSONModel();
                 oProductsModel.setData({ text: "Hello World" });
                 this.setModel(oProductsModel, "DEMOMODEL");
 
